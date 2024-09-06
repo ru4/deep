@@ -1,0 +1,49 @@
+services:
+  web:
+    # image: shinsenter/laravel:latest
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+    ports:
+      - 80:80
+      - 9003:9003
+    expose:
+      - 9003
+    volumes:
+      - ./myproject:/var/www/html
+    networks:
+      - deep_network
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    env_file:
+      - myproject/.env
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - 3306:3306
+    networks:
+      - deep_network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    env_file:
+      - myproject/.env
+    ports:
+      - 8080:80
+    depends_on:
+      - mysql
+    networks:
+      - deep_network
+
+volumes:
+  db_data:
+
+
+networks:
+  deep_network:
+    driver: bridge
