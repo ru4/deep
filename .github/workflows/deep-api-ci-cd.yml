@@ -20,7 +20,7 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
       
       - name: Copy .env
-        run: php -r "file_exists('.env') || copy('.env.example', '.env');"
+        run: php -r "file_exists('deep_laravel/.env') || copy('deep_laravel/.env.example', 'deep_laravel/.env');"
       
       - name: Build and push Docker image
         run: |
