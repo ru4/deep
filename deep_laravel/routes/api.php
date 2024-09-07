@@ -27,9 +27,11 @@ Route::controller(AuthController::class)->group(function(){
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
+    
     Route::post('/logout', [AuthController::class, 'logout']);
     
-    route::patch('/users/password', [AuthController::class, 'updatePassword']);
+    Route::patch('/users/password', [AuthController::class, 'updatePassword']);
+    Route::get('/users/roles', [UserController::class, 'getRoles']);
 
     Route::resource('users', UserController::class);
 

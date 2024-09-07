@@ -8,14 +8,17 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use App\Http\Resources\UserResource;
 use App\Http\Requests\User\UpdateUserRequest;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 
 class UserController extends Controller
-{
+{   
+    use AuthorizesRequests; // Add this line to import the trait
+
     // List all users
     public function index()
     {
-        // $users = User::all();
+
         $users = User::paginate(10);
         return UserResource::collection($users);
     }
@@ -30,6 +33,7 @@ class UserController extends Controller
     // Update a user's details
     public function update(UpdateUserRequest $request, User $user)
     {
+        $this->authorize('update', $user);
 
         // Get validated data
         $data = $request->validated();
@@ -47,10 +51,19 @@ class UserController extends Controller
     // Delete a user
     public function destroy(User $user)
     {
+        // Authorize the action
+        $this->authorize('delete', $user);
+
         $user->delete();
 
         return response()->json([
             'message' => 'User deleted successfully'
         ]);
+    }
+
+
+    public function getRoles()
+    {
+        return response()->json(User::getRoles());
     }
 }

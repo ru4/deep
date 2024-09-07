@@ -1,25 +1,190 @@
 <?php
 
-namespace Tests\Feature;
+
+namespace Tests\Feature\User;
 
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use App\Models\User;
+use App\Mail\UserRegistered;
+use Illuminate\Support\Facades\Hash;
 
 class UserTest extends TestCase
 {
     use RefreshDatabase; // Ensures the database is refreshed between tests
 
-
     /**
-     * Test user update.
+     * Test user login.
      *
      * @return void
      */
-    public function test_can_update_user()
+    public function test_user_can_login()
     {
+        $user = User::factory()->create([
+            'password' => Hash::make('password123'),
+        ]);
+
+        $response = $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'password123',
+        ]);
+
+        $response->assertStatus(200)
+                 ->assertJsonStructure([
+                     'data' => [
+                         'id',
+                         'name',
+                         'email',
+                         'role',
+                     ],
+                     'access_token',
+                     'token_type',
+                 ]);
+    }
+
+     /**
+     * Test user password update.
+     *
+     * @return void
+     */
+    public function test_user_can_update_password()
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('password123'),
+        ]);
+
+        $response = $this->actingAs($user)->patchJson('/api/users/password', [
+            'current_password' => 'password123',
+            'new_password' => 'newpassword456',
+            'new_password_confirmation' => 'newpassword456',
+        ]);
+
+        $response->assertStatus(200)
+                 ->assertJson([
+                     'message' => 'Password updated successfully.',
+                 ]);
+
+        $this->assertTrue(Hash::check('newpassword456', $user->fresh()->password));
+    }
+
+
+
+        /**
+     * Test user pagination.
+     *
+     * @return void
+     */
+    public function test_can_get_users_paginate()
+    {
+        // Create a user and generate a token
         $user = User::factory()->create();
 
+        $token = $user->createToken('TestToken')->plainTextToken;
+
+        // Create 50 users
+        User::factory()->count(50)->create();
+
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->getJson('/api/users?page=1');
+
+        $response->assertStatus(200)
+                 ->assertJsonStructure([
+                     'data' => [
+                         '*' => [
+                             'id',
+                             'name',
+                             'email',
+                             'role',
+                             'created_at',
+                             'updated_at',
+                         ],
+                     ],
+                     'links' => [
+                         'first',
+                         'last',
+                         'prev',
+                         'next',
+                     ],
+                     'meta' => [],
+                 ]);
+    }
+
+        /**
+     * Test user registration and email sending.
+     *
+     * @return void
+     */
+    public function test_can_register_user_and_send_email()
+    {
+        // Fake the mail sending
+        Mail::fake();
+
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'student',
+        ]);
+
+        $response->assertStatus(201)
+                 ->assertJsonStructure([
+                     'data' => [
+                         'id', 'name', 'email', 'role', 'created_at', 'updated_at'
+                     ],
+                     'access_token',
+                     'token_type',
+                 ]);
+
+        // Assert that an email was sent to the registered user
+        Mail::assertSent(UserRegistered::class, function ($mail) {
+            return $mail->hasTo('john@example.com');
+        });
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'john@example.com',
+        ]);
+    }
+
+    public function test_user_cannot_register_with_invalid_role()
+    {
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'role' => 'invalid_role',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['role']);
+    }
+
+    public function test_user_cannot_register_with_existing_email()
+    {
+        User::factory()->create(['email' => 'existing@example.com']);
+
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'existing@example.com',
+            'password' => 'password123',
+            'role' => 'student',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+    }
+
+
+    /**
+     * Test regular user can update their own data.
+     *
+     * @return void
+     */
+    public function test_regular_user_can_update_their_own_data()
+    {
+        $user = User::factory()->create();
 
         $token = $user->createToken('TestToken')->plainTextToken;
 
@@ -30,22 +195,90 @@ class UserTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-                 ->assertJson([
-                     'data' => [
-                         'name' => 'Updated Name',
-                     ],
-                 ]);
+                ->assertJson([
+                    'data' => [
+                        'name' => 'Updated Name',
+                    ],
+                ]);
     }
 
     /**
-     * Test user deletion.
+     * Test admin can update other users' data.
      *
      * @return void
      */
-    public function test_can_delete_user()
+    public function test_admin_can_update_other_user()
     {
+        $admin = User::factory()->create(['role' => 'admin']);
         $user = User::factory()->create();
 
+        $token = $admin->createToken('TestToken')->plainTextToken;
+
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->putJson('/api/users/' . $user->id, [
+            'name' => 'Admin Updated Name',
+        ]);
+
+        $response->assertStatus(200)
+                ->assertJson([
+                    'data' => [
+                        'name' => 'Admin Updated Name',
+                    ],
+                ]);
+    }
+
+    /**
+     * Test admin can delete a user.
+     *
+     * @return void
+     */
+    public function test_admin_can_delete_user()
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $user = User::factory()->create();
+
+        $token = $admin->createToken('TestToken')->plainTextToken;
+
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->deleteJson('/api/users/' . $user->id);
+
+        $response->assertStatus(200)
+                ->assertJson([
+                    'message' => 'User deleted successfully',
+                ]);
+
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    }
+
+    /**
+     * Test regular user cannot delete another user.
+     *
+     * @return void
+     */
+    public function test_regular_user_cannot_delete_another_user()
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        $token = $user->createToken('TestToken')->plainTextToken;
+
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->deleteJson('/api/users/' . $otherUser->id);
+
+        $response->assertStatus(403); // Forbidden, since only admins can delete
+    }
+
+    /**
+     * Test regular user cannot delete themselves.
+     *
+     * @return void
+     */
+    public function test_regular_user_cannot_delete_themselves()
+    {
+        $user = User::factory()->create();
 
         $token = $user->createToken('TestToken')->plainTextToken;
 
@@ -53,31 +286,27 @@ class UserTest extends TestCase
             'Authorization' => 'Bearer ' . $token,
         ])->deleteJson('/api/users/' . $user->id);
 
-
-        $response->assertStatus(200);
-
-        // Assert the response has the correct message
-        $response->assertJson([
-            'message' => 'User deleted successfully'
-        ]);
-
-        $this->assertDatabaseMissing('users', ['id' => $user->id]);
-
+        $response->assertStatus(403); // Forbidden, since only admins can delete
     }
 
-    public function test_cannot_delete_nonexistent_user()
+    /**
+     * Test regular user cannot update other users' data.
+     *
+     * @return void
+     */
+    public function test_regular_user_cannot_update_other_user()
     {
-        $user = User::factory()->create();
-
+        $user = User::factory()->create();       // Regular user
+        $otherUser = User::factory()->create();  // Another user
 
         $token = $user->createToken('TestToken')->plainTextToken;
 
-        // Attempt to delete a user that doesn't exist
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $token,
-        ])->deleteJson("/api/users/999");
+        ])->putJson('/api/users/' . $otherUser->id, [
+            'name' => 'Malicious Update',
+        ]);
 
-        // Assert the response is a 404 Not Found
-        $response->assertStatus(404);
+        $response->assertStatus(403); // Forbidden, since regular users can't update other users
     }
 }

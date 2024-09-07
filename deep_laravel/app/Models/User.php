@@ -11,6 +11,13 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable, HasApiTokens; 
 
+    public const ROLES = [
+        'admin' => 'Admin',
+        'school' => 'School',
+        'teacher' => 'Teacher',
+        'student' => 'Student',
+    ];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -49,5 +56,10 @@ class User extends Authenticatable
     public function profile()
     {
         return $this->morphTo();
+    }
+
+    public static function getRoles()
+    {
+        return self::ROLES;
     }
 }
