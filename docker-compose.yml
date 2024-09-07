@@ -4,6 +4,7 @@ services:
     build:
       context: ./docker
       dockerfile: Dockerfile
+    restart: always
     ports:
       - 80:80
       - 9003:9003
@@ -30,6 +31,7 @@ services:
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     container_name: phpmyadmin
+    restart: on-failure
     env_file:
       - deep_laravel/.env
     ports:
