@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 
 class UserController extends Controller
-{   
+{
     use AuthorizesRequests; // Add this line to import the trait
 
     // List all users
