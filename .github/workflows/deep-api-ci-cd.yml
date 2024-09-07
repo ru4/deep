@@ -24,11 +24,11 @@ jobs:
       
       - name: Build and push Docker image
         run: |
-          docker compose build  web
+          docker compose build web
 
       - name: Run tests
         run: |
-          docker compose  up -d  web
+          docker compose  up -d web
           docker compose  exec web php artisan test
 
       - name: Stop containers
