@@ -22,5 +22,3 @@ COPY ./xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 # Copy existing application code
 COPY . .
 
-# # Optional: Install Composer dependencies
-# RUN composer install
