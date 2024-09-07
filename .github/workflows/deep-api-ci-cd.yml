@@ -24,12 +24,11 @@ jobs:
       
       - name: Build and push Docker image
         run: |
-          docker compose build
-          docker compose push
+          docker compose build  mysql web
 
       - name: Run tests
         run: |
-          docker compose  up -d
+          docker compose  up -d  mysql web
           docker compose exec web php artisan migrate
           docker compose  exec web php artisan test
 
