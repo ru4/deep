@@ -1,22 +1,32 @@
 # DEEP REST API Documentation
 
-This document outlines the endpoints available in our DEEP REST API application.
+This document outlines the endpoints available in our DEEP REST API application and provides setup instructions.
+
+## Setup Instructions
+
+Before using the API, ensure you have completed the following steps:
+
+1. **Install Docker**: Make sure Docker is installed on your system.
+
+2. **Build and start the containers**:
+   ```
+   docker compose up -d --build
+   ```
+
+3. **Run migrations and seed the database** (first-time setup):
+   ```
+   docker compose exec web php artisan migrate --seed
+   ```
+   This command will create the necessary database tables and seed them with initial data. After running this command, you will receive an admin user's credentials in the terminal. Make sure to save these for logging in as an admin.
+
+4. (Optional) Run tests:
+   ```
+   docker compose exec web php artisan test
+   ```
 
 ## Authentication
 
 Authentication for this API is handled using Bearer tokens. After a successful login, you'll receive a token that should be included in the Authorization header for all protected routes.
-
-### Register
-
-- **URL:** `/api/register`
-- **Method:** `POST`
-- **Description:** Register a new user
-- **Required Fields:**
-  - `name`
-  - `email`
-  - `password`
-  - `password_confirmation`
-- **Response:** Returns user details and an access token upon successful registration
 
 ### Login
 
@@ -27,6 +37,19 @@ Authentication for this API is handled using Bearer tokens. After a successful l
   - `email`
   - `password`
 - **Response:** Returns user details and an access token upon successful authentication
+
+### Register (Admin only)
+
+- **URL:** `/api/register`
+- **Method:** `POST`
+- **Description:** Register a new user (only accessible to admin users)
+- **Required Fields:**
+  - `name`
+  - `email`
+  - `password`
+  - `password_confirmation`
+- **Authentication:** Required (Bearer Token of an admin user)
+- **Response:** Returns user details and an access token upon successful registration
 
 ### Logout
 
@@ -45,7 +68,7 @@ For all protected routes, you must include the Bearer token in the Authorization
 Authorization: Bearer <your_access_token>
 ```
 
-Replace `<your_access_token>` with the actual token you received from the login or registration process.
+Replace `<your_access_token>` with the actual token you received from the login process.
 
 ## User Management
 
@@ -83,6 +106,13 @@ All routes in this section require authentication.
 - **Description:** Retrieve details of a specific user
 - **Authentication:** Required (Bearer Token)
 
+### Create User
+
+- **URL:** `/api/users`
+- **Method:** `POST`
+- **Description:** Create a new user
+- **Authentication:** Required (Bearer Token)
+
 ### Update User
 
 - **URL:** `/api/users/{id}`
@@ -109,9 +139,10 @@ All these routes will require authentication using Bearer tokens.
 
 ## General Notes
 
-1. All protected routes require a valid Bearer token obtained through the login or registration process.
+1. All protected routes require a valid Bearer token obtained through the login process.
 2. The Bearer token should be included in the Authorization header for all protected routes.
 3. All responses will be in JSON format.
 4. Errors will include appropriate HTTP status codes and error messages in the response body.
+5. Only admin users can register new users through the `/api/register` endpoint.
 
 For more detailed information about request and response formats, please refer to the API specification or contact the development team.
