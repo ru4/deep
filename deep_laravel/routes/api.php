@@ -13,9 +13,9 @@ use App\Http\Controllers\Api\UserController;
 // Public routes
 
 
-Route::controller(AuthController::class)->group(function(){
+Route::controller(AuthController::class)->group(function () {
     Route::post('login', 'login');
-    Route::get('unauthenticated',  'unauthenticated')->name('login');
+    Route::get('unauthenticated', 'unauthenticated')->name('login');
 
 
 });
@@ -26,12 +26,12 @@ Route::controller(AuthController::class)->group(function(){
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
-    
-    Route::post('register',  'register');
 
-    
+    Route::post('register', [AuthController::class, 'register']);
+
+
     Route::post('/logout', [AuthController::class, 'logout']);
-    
+
     Route::patch('/users/password', [AuthController::class, 'updatePassword']);
     Route::get('/users/roles', [UserController::class, 'getRoles']);
 
