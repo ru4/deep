@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Mail\UserRegistered;
 use Illuminate\Support\Facades\Hash;
 
-class UserTest extends TestCase
+class UserFeatureTest extends TestCase
 {
     use RefreshDatabase; // Ensures the database is refreshed between tests
 

@@ -1,4 +1,4 @@
-FROM shinsenter/laravel:latest
+FROM shinsenter/laravel:php8.3
 WORKDIR /var/www/html
 
 # Install necessary PHP extensions
