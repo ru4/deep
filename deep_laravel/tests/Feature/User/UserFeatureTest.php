@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Hash;
 
 class UserFeatureTest extends TestCase
 {
-    // use RefreshDatabase; // Ensures the database is refreshed between tests
+    use RefreshDatabase; // Ensures the database is refreshed between tests
 
     /**
      * Test user login.
