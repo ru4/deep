@@ -17,6 +17,7 @@ use App\Http\Requests\User\RegisterUserRequest;
 use App\Http\Requests\User\LoginUserRequest;
 use App\Http\Requests\User\UpdatePasswordRequest;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class AuthController extends Controller
 {
@@ -52,7 +53,10 @@ class AuthController extends Controller
     public function login(LoginUserRequest $request)
     {
         $user = User::where('email', $request->email)->first();
-    
+        
+        // Delete tokens older than a month
+        $user->tokens()->where('created_at', '<', Carbon::now()->subMonth())->delete();
+
         // At this point, the password has already been validated by the request
         $token = $user->createToken('auth_token')->plainTextToken;
     

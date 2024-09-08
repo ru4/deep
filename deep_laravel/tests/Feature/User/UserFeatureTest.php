@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Mail;
 use App\Models\User;
 use App\Mail\UserRegistered;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
+use Carbon\Carbon;
 
 class UserFeatureTest extends TestCase
 {
@@ -41,6 +43,61 @@ class UserFeatureTest extends TestCase
                 'access_token',
                 'token_type',
             ]);
+    }
+
+    public function test_user_can_login_and_old_tokens_are_deleted()
+    {
+        // Create a user
+        $user = User::factory()->create([
+            'email' => 'test@example.com',
+            'password' => Hash::make('password123'),
+        ]);
+
+        // Create some old tokens
+        $oldToken1 = $user->createToken('old_token_1');
+        $oldToken2 = $user->createToken('old_token_2');
+
+        // Set the created_at date of these tokens to be older than a month
+        $oldDate = Carbon::now()->subMonths(2);
+        PersonalAccessToken::where('id', $oldToken1->accessToken->id)->update(['created_at' => $oldDate]);
+        PersonalAccessToken::where('id', $oldToken2->accessToken->id)->update(['created_at' => $oldDate]);
+
+        // Create a recent token
+        $recentToken = $user->createToken('recent_token');
+
+        // Perform login
+        $response = $this->postJson('/api/login', [
+            'email' => 'test@example.com',
+            'password' => 'password123',
+        ]);
+
+        // Assert the response is successful and contains a token
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'data' => [
+                'id',
+                'name',
+                'email',
+            ],
+            'access_token',
+            'token_type',
+        ]);
+
+        // Assert old tokens are deleted
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'id' => $oldToken1->accessToken->id,
+        ]);
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'id' => $oldToken2->accessToken->id,
+        ]);
+
+        // Assert recent token still exists
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'id' => $recentToken->accessToken->id,
+        ]);
+
+        // Assert a new token was created
+        $this->assertEquals(2, $user->tokens()->count()); // Recent token + newly created token
     }
 
     /**
@@ -183,31 +240,6 @@ class UserFeatureTest extends TestCase
             ->assertJsonValidationErrors(['email']);
     }
 
-
-    /**
-     * Test regular user can update their own data.
-     *
-     * @return void
-     */
-    // public function test_regular_user_can_update_their_own_data()
-    // {
-    //     $user = User::factory()->create();
-
-    //     $token = $user->createToken('TestToken')->plainTextToken;
-
-    //     $response = $this->withHeaders([
-    //         'Authorization' => 'Bearer ' . $token,
-    //     ])->putJson('/api/users/' . $user->id, [
-    //         'name' => 'Updated Name',
-    //     ]);
-
-    //     $response->assertStatus(200)
-    //             ->assertJson([
-    //                 'data' => [
-    //                     'name' => 'Updated Name',
-    //                 ],
-    //             ]);
-    // }
 
     /**
      * Test admin can update other users' data.
