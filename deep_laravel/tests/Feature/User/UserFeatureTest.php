@@ -159,6 +159,7 @@ class UserFeatureTest extends TestCase
             'name' => 'John Doe',
             'email' => 'john@example.com',
             'password' => 'password123',
+            'password_confirmation' => 'password123',
             'role' => 'invalid_role',
         ]);
 
@@ -174,6 +175,7 @@ class UserFeatureTest extends TestCase
             'name' => 'John Doe',
             'email' => 'existing@example.com',
             'password' => 'password123',
+            'password_confirmation' => 'password123',
             'role' => 'student',
         ]);
 
