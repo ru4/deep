@@ -31,6 +31,17 @@ class UserPolicy
         //
     }
 
+        /**
+     * Determine if the given user can register other users.
+     *
+     * @param  \App\Models\User  $authUser
+     * @return bool
+     */
+    public function register(User $user)
+    {
+        return $user->role === 'admin';
+    }
+
     /**
      * Determine whether the user can update the model.
      *
