@@ -8,18 +8,25 @@ Before using the API, ensure you have completed the following steps:
 
 1. **Install Docker**: Make sure Docker is installed on your system.
 
-2. **Build and start the containers**:
+2. **Configure Environment Variables**:
+   - Copy the example environment file:
+     ```
+     cp /deep_laravel/.env.example /deep_laravel/.env
+     ```
+   - Open the new `.env` file and update the MySQL details according to your setup.
+
+3. **Build and start the containers**:
    ```
    docker compose up -d --build
    ```
 
-3. **Run migrations and seed the database** (first-time setup):
+4. **Run migrations and seed the database** (first-time setup):
    ```
    docker compose exec web php artisan migrate --seed
    ```
    This command will create the necessary database tables and seed them with initial data. After running this command, you will receive an admin user's credentials in the terminal. Make sure to save these for logging in as an admin.
 
-4. (Optional) Run tests:
+5. (Optional) Run tests:
    ```
    docker compose exec web php artisan test
    ```
@@ -72,7 +79,7 @@ Replace `<your_access_token>` with the actual token you received from the login 
 
 ## User Management
 
-All routes in this section require authentication.
+All routes in this section require authentication. Some operations are restricted to admin users only.
 
 ### Update Password
 
@@ -113,19 +120,19 @@ All routes in this section require authentication.
 - **Description:** Create a new user
 - **Authentication:** Required (Bearer Token)
 
-### Update User
+### Update User (Admin only)
 
 - **URL:** `/api/users/{id}`
 - **Method:** `PUT/PATCH`
 - **Description:** Update an existing user
-- **Authentication:** Required (Bearer Token)
+- **Authentication:** Required (Bearer Token of an admin user)
 
-### Delete User
+### Delete User (Admin only)
 
 - **URL:** `/api/users/{id}`
 - **Method:** `DELETE`
 - **Description:** Delete a user
-- **Authentication:** Required (Bearer Token)
+- **Authentication:** Required (Bearer Token of an admin user)
 
 ## Schools, Teachers, and Students
 
@@ -144,5 +151,6 @@ All these routes will require authentication using Bearer tokens.
 3. All responses will be in JSON format.
 4. Errors will include appropriate HTTP status codes and error messages in the response body.
 5. Only admin users can register new users through the `/api/register` endpoint.
+6. User update and delete operations are restricted to admin users only.
 
 For more detailed information about request and response formats, please refer to the API specification or contact the development team.
