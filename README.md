@@ -83,13 +83,6 @@ All routes in this section require authentication.
 - **Description:** Retrieve details of a specific user
 - **Authentication:** Required (Bearer Token)
 
-### Create User
-
-- **URL:** `/api/users`
-- **Method:** `POST`
-- **Description:** Create a new user
-- **Authentication:** Required (Bearer Token)
-
 ### Update User
 
 - **URL:** `/api/users/{id}`
