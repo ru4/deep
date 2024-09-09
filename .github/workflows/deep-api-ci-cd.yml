@@ -22,6 +22,7 @@ jobs:
       
       - name: Run composer install
         run: |
+          cd /deep_laravel
           composer install
 
       - name: Run tests
