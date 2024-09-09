@@ -5,7 +5,7 @@ services:
       context: ./docker
       dockerfile: Dockerfile
     restart: always
-    command: composer install
+    entrypoint: /usr/local/bin/entrypoint.sh
     ports:
       - 80:80
       - 9003:9003

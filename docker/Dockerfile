@@ -20,3 +20,10 @@ RUN apt-get update && apt-get install -y \
 COPY ./xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 
 
+# Copy the entrypoint script
+COPY ./entrypoint.sh /usr/local/bin/entrypoint.sh
+
+
+# Set the executable permission for the entrypoint script
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
