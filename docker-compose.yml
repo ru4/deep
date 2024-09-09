@@ -5,6 +5,7 @@ services:
       context: ./docker
       dockerfile: Dockerfile
     restart: always
+    command: composer install
     ports:
       - 80:80
       - 9003:9003
