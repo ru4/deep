@@ -24,10 +24,9 @@ jobs:
         run: |
           docker compose  up -d web
 
-       - name: Wait for web container to be healthy
+      - name: Wait for web container to be healthy
         run: |
           docker compose wait web
-
           
       - name: Run tests
         run: |
