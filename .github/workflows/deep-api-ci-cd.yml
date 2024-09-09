@@ -19,6 +19,10 @@ jobs:
       - name: Build and push Docker image
         run: |
           docker compose build web
+      
+      - name: Run composer install
+        run: |
+          composer install
 
       - name: Run tests
         run: |
