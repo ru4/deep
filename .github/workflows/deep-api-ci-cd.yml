@@ -24,9 +24,9 @@ jobs:
         run: |
           docker compose  up -d web
 
-      - name: Wait for web container to be healthy
+      - name: Composer install
         run: |
-          docker compose wait web
+          docker compose  exec web composer install
           
       - name: Run tests
         run: |

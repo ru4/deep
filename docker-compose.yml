@@ -5,7 +5,6 @@ services:
       context: ./docker
       dockerfile: Dockerfile
     restart: always
-    entrypoint: /usr/local/bin/entrypoint.sh
     ports:
       - 80:80
       - 9003:9003
@@ -13,13 +12,6 @@ services:
       - ./deep_laravel:/var/www/html
     networks:
       - deep_network
-
-    healthcheck:
-      test: [ "CMD", "curl", "--silent", "--fail", "http://web" ]
-      interval: 10s
-      retries: 5
-      start_period: 30s
-      timeout: 10s
 
   mysql:
     image: mysql:8.0
