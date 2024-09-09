@@ -26,6 +26,7 @@ jobs:
 
       - name: Composer install
         run: |
+          docker compose  exec web composer clear-cache
           docker compose  exec web composer install
           
       - name: Run tests
