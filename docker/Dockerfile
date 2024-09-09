@@ -19,7 +19,6 @@ RUN apt-get update && apt-get install -y \
 # Copy the Xdebug configuration
 COPY ./xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 
-
 # Copy the entrypoint script
 COPY ./entrypoint.sh /usr/local/bin/entrypoint.sh
 

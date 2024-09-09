@@ -14,6 +14,13 @@ services:
     networks:
       - deep_network
 
+    healthcheck:
+      test: [ "CMD", "curl", "--silent", "--fail", "http://web" ]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
+
   mysql:
     image: mysql:8.0
     container_name: mysql

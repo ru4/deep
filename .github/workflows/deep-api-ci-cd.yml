@@ -20,14 +20,17 @@ jobs:
         run: |
           docker compose build web
       
-      - name: Run composer install
-        run: |
-          cd /deep_laravel
-          composer install
-
-      - name: Run tests
+      - name: Run the web container
         run: |
           docker compose  up -d web
+
+       - name: Wait for web container to be healthy
+        run: |
+          docker compose wait web
+
+          
+      - name: Run tests
+        run: |
           docker compose  exec web php artisan test
 
       - name: Stop containers
