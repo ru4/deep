@@ -1,8 +1,9 @@
 #!/bin/bash
 
-# Run composer install
-composer install
-# Run any additional setup or commands
+# Start the Laravel queue worker
+php artisan queue:work redis &
 
 # Call the original Docker entrypoint script
-exec docker-php-entrypoint "$@"
+exec docker-php-entrypoint "$@" 
+
+

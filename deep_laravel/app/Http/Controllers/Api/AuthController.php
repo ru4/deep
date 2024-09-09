@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\UserRegistered;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Resources\UserResource;
 
@@ -20,6 +19,10 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+
+use App\Events\UserRegistered;
+use Illuminate\Support\Facades\Log;
+
 
 class AuthController extends Controller
 {
@@ -32,8 +35,9 @@ class AuthController extends Controller
         $data = $request->validated();
         $user = User::create($data);
 
-        // Send email with the password
-        Mail::to($user->email)->send(new UserRegistered($user, $data['password']));
+        // Fire the event with the user and plain password
+        event(new UserRegistered($user, $data['password']));
+        Log::info('UserRegistered event fired for user: ' . $user->email);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 

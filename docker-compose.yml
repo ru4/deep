@@ -1,6 +1,8 @@
 services:
   web:
     # image: shinsenter/laravel:latest
+    image: deeb_web
+    container_name: web
     build:
       context: ./docker
       dockerfile: Dockerfile
@@ -36,6 +38,15 @@ services:
       - 8080:80
     depends_on:
       - mysql
+    networks:
+      - deep_network
+
+  redis:
+    image: redis:alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
     networks:
       - deep_network
 

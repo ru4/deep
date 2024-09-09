@@ -1,12 +1,12 @@
 <?php
-
 namespace App\Mail;
 
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class UserRegistered extends Mailable
+class UserPasswordMail extends Mailable
 {
     use Queueable, SerializesModels;
 
@@ -22,6 +22,6 @@ class UserRegistered extends Mailable
     public function build()
     {
         return $this->subject('Welcome to Momo Education Platform!')
-                    ->view('emails.user_registered');
+            ->view('emails.user_registered');
     }
 }
