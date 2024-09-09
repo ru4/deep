@@ -19,6 +19,11 @@ RUN apt-get update && apt-get install -y \
 # Copy the Xdebug configuration
 COPY ./xdebug.ini /usr/local/etc/php/conf.d/xdebug.ini
 
+# Copy composer files and run composer install
+COPY composer.json composer.lock ./
+
+RUN composer install
+
 # Copy existing application code
 COPY . .
 
