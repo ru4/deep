@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Event;
 use App\Events\UserRegisteredEvent;
 use Illuminate\Support\Facades\Queue;
 use App\Listeners\UserRegisteredListener;
+use Illuminate\Events\CallQueuedListener;
 
 class UserFeatureTest extends TestCase
 {
@@ -187,13 +188,11 @@ class UserFeatureTest extends TestCase
      *
      * @return void
      */
-    public function test_admin_can_register_user_and_send_email()
+    public function test_admin_can_register_user()
     {
 
-        // Queue::fake();
         Mail::fake();
-        // Event::fake([UserRegisteredEvent::class]);
-
+        Queue::fake();
 
         $admin = User::factory()->create([
             'role' => 'admin',
@@ -230,19 +229,104 @@ class UserFeatureTest extends TestCase
             'email' => 'john@example.com',
         ]);
 
-        // Retrieve the created user
-        $user = User::where('email', 'john@example.com')->first();
+    }
 
-        #to do // // Assert that the UserRegisteredEvent was dispatched
+    /**
+     * Test the UserRegistered event is fired when a user is registered.
+     *
+     * @return void
+     */
+    public function test_user_registered_event_is_fired()
+    {
+        // Fake events
+        Event::fake();
+        Mail::fake();
+        Queue::fake();
+        // Create an admin user and authenticate
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin, 'sanctum');
+
+        // Perform the registration
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'student',
+        ]);
+
+        // Assert that the UserRegistered event was dispatched
+        Event::assertDispatched(UserRegisteredEvent::class, function ($event) {
+            return $event->user->email === 'john@example.com'
+                && $event->password === 'password123';
+        });
+    }
 
 
-        // Assert that an email was sent to the registered user
+    /**
+     * Test that the UserRegisteredListener sends an email when the event is handled.
+     *
+     * @return void
+     */
+    public function test_user_registered_listener_sends_email()
+    {
+        // Fake mail and queue
+        Mail::fake();
+        Event::fake();
+        Queue::fake();
+
+        // Create a user and dispatch the event
+        $user = User::factory()->create([
+            'email' => 'john@example.com',
+        ]);
+
+        $event = new UserRegisteredEvent($user, 'password123');
+
+        // Manually trigger the listener
+        resolve(UserRegisteredListener::class)->handle($event);
+
+        // Assert that an email was sent
         Mail::assertSent(UserPasswordMail::class, function ($mail) {
             return $mail->hasTo('john@example.com');
         });
     }
 
+    /**
+     * Test that the UserRegisteredListener is queued when the event is fired.
+     *
+     * @return void
+     */
+    public function test_user_registered_listener_is_queued()
+    {
+        // Fake the queue
+        Queue::fake();
 
+        // Create an admin user and authenticate
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin, 'sanctum');
+
+        // Perform the registration
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'student',
+        ]);
+
+        // Assert that the listener's job was queued as a CallQueuedListener
+        Queue::assertPushed(CallQueuedListener::class, function ($job) {
+            // Check if the job contains the correct listener and event
+            return $job->class === UserRegisteredListener::class
+                && $job->data[0]->user->email === 'john@example.com';
+        });
+    }
 
     /**
      * Test non-admin cannot register a user.
