@@ -7,10 +7,14 @@ use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use App\Models\User;
-use App\Mail\UserRegistered;
+use App\Mail\UserPasswordMail;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Event;
+use App\Events\UserRegisteredEvent;
+use Illuminate\Support\Facades\Queue;
+use App\Listeners\UserRegisteredListener;
 
 class UserFeatureTest extends TestCase
 {
@@ -169,110 +173,130 @@ class UserFeatureTest extends TestCase
     }
 
     /**
- * Test admin can register a user and send email.
- *
- * @return void
- */
-public function test_admin_can_register_user_and_send_email()
-{
-    // Fake the mail sending
-    Mail::fake();
+     * Test admin can register a user and send email.
+     *
+     * @return void
+     */
+    /**
+     * Test admin can register a user and queue an email.
+     *
+     * @return void
+     */
+    /**
+     * Test admin can register a user and send email.
+     *
+     * @return void
+     */
+    public function test_admin_can_register_user_and_send_email()
+    {
 
-    // Create an admin user and authenticate
-    $admin = User::factory()->create([
-        'role' => 'admin',
-    ]);
+        // Queue::fake();
+        Mail::fake();
+        // Event::fake([UserRegisteredEvent::class]);
 
-    $this->actingAs($admin, 'sanctum');
 
-    // Perform the registration
-    $response = $this->postJson('/api/register', [
-        'name' => 'John Doe',
-        'email' => 'john@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-        'role' => 'student',
-    ]);
-
-    // Assert the response and structure
-    $response->assertStatus(201)
-        ->assertJsonStructure([
-            'data' => [
-                'id',
-                'name',
-                'email',
-                'role',
-                'created_at',
-                'updated_at'
-            ],
-            'access_token',
-            'token_type',
+        $admin = User::factory()->create([
+            'role' => 'admin',
         ]);
 
-    // Assert that an email was sent to the registered user
-    Mail::assertSent(UserRegistered::class, function ($mail) {
-        return $mail->hasTo('john@example.com');
-    });
+        $this->actingAs($admin, 'sanctum');
 
-    // Assert the user is in the database
-    $this->assertDatabaseHas('users', [
-        'email' => 'john@example.com',
-    ]);
-}
+        // Perform the registration
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'student',
+        ]);
 
-/**
- * Test non-admin cannot register a user.
- *
- * @return void
- */
-public function test_non_admin_cannot_register_user()
-{
-    // Create a non-admin user and authenticate
-    $nonAdmin = User::factory()->create([
-        'role' => 'student',
-    ]);
+        // Assert the response and structure
+        $response->assertStatus(201)
+            ->assertJsonStructure([
+                'data' => [
+                    'id',
+                    'name',
+                    'email',
+                    'role',
+                    'created_at',
+                    'updated_at'
+                ],
+                'access_token',
+                'token_type',
+            ]);
 
-    $this->actingAs($nonAdmin, 'sanctum');
+        // Assert the user is in the database
+        $this->assertDatabaseHas('users', [
+            'email' => 'john@example.com',
+        ]);
 
-    // Try to register a user
-    $response = $this->postJson('/api/register', [
-        'name' => 'John Doe',
-        'email' => 'john@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-        'role' => 'student',
-    ]);
+        // Retrieve the created user
+        $user = User::where('email', 'john@example.com')->first();
 
-    // Assert the response is unauthorized (403)
-    $response->assertStatus(403);
-}
+        #to do // // Assert that the UserRegisteredEvent was dispatched
 
-/**
- * Test user cannot register with invalid role.
- *
- * @return void
- */
-public function test_admin_cannot_register_with_invalid_role()
-{
-    // Create an admin user and authenticate
-    $admin = User::factory()->create([
-        'role' => 'admin',
-    ]);
 
-    $this->actingAs($admin, 'sanctum');
+        // Assert that an email was sent to the registered user
+        Mail::assertSent(UserPasswordMail::class, function ($mail) {
+            return $mail->hasTo('john@example.com');
+        });
+    }
 
-    // Try to register a user with an invalid role
-    $response = $this->postJson('/api/register', [
-        'name' => 'John Doe',
-        'email' => 'john@example.com',
-        'password' => 'password123',
-        'password_confirmation' => 'password123',
-        'role' => 'invalid_role',
-    ]);
 
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['role']);
-}
+
+    /**
+     * Test non-admin cannot register a user.
+     *
+     * @return void
+     */
+    public function test_non_admin_cannot_register_user()
+    {
+        // Create a non-admin user and authenticate
+        $nonAdmin = User::factory()->create([
+            'role' => 'student',
+        ]);
+
+        $this->actingAs($nonAdmin, 'sanctum');
+
+        // Try to register a user
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'student',
+        ]);
+
+        // Assert the response is unauthorized (403)
+        $response->assertStatus(403);
+    }
+
+    /**
+     * Test user cannot register with invalid role.
+     *
+     * @return void
+     */
+    public function test_admin_cannot_register_with_invalid_role()
+    {
+        // Create an admin user and authenticate
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin, 'sanctum');
+
+        // Try to register a user with an invalid role
+        $response = $this->postJson('/api/register', [
+            'name' => 'John Doe',
+            'email' => 'john@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'invalid_role',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['role']);
+    }
 
 
 

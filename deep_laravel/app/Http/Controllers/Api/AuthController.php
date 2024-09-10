@@ -20,7 +20,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
-use App\Events\UserRegistered;
+use App\Events\UserRegisteredEvent;
 use Illuminate\Support\Facades\Log;
 
 
@@ -36,8 +36,8 @@ class AuthController extends Controller
         $user = User::create($data);
 
         // Fire the event with the user and plain password
-        event(new UserRegistered($user, $data['password']));
-        Log::info('UserRegistered event fired for user: ' . $user->email);
+        event(new UserRegisteredEvent($user, $data['password']));
+        Log::info('UserRegisteredEvent event fired for user: ' . $user->email);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
